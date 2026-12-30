@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Escolhe o Caddyfile (MODELO) e os arquivos do compose (ARQS) conforme o MODO.
 # Nao roda sozinho: quem usa faz  . "$RAIZ/scripts/arquivos-compose.sh"
 # depois de carregar o .env.

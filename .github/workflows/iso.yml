@@ -12,13 +12,12 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: iso-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   stack:
     name: Cadastro, coleta e avisos
+    concurrency:
+      group: stack-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -41,7 +40,7 @@ jobs:
         if: failure()
         run: |
           sudo docker ps -a
-          for c in zabbix-server zabbix-web grafana caddy; do echo "=== $c"; sudo docker logs --tail 60 "$c" 2>&1; done
+          for c in zabbix-server zabbix-web grafana caddy; do echo "=== $c"; sudo docker logs --tail 60 "$c" 2>&1 || true; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -51,6 +50,9 @@ jobs:
 
   iso:
     name: Gerar e instalar a ISO
+    # Demora: uma que ja comecou vai ate o fim, e a seguinte espera a vez.
+    concurrency:
+      group: iso-${{ github.ref }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
