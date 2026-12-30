@@ -155,6 +155,26 @@ VM (VMware, Hyper-V, Proxmox, VirtualBox). Maquina: 2 nucleos, 8 GB de RAM e
    maquina mostra os enderecos quando acaba.
 5. Entre com o seu usuario e rode `sudo monitor senhas`.
 
+### Sem maquina sobrando: dentro de um Windows
+
+O servidor do Zabbix so existe para Linux, entao no Windows ele roda numa
+maquina virtual, com a mesma ISO. O PC precisa de Windows **Pro** ou **Server**,
+8 GB de RAM (16 e o ideal), 60 GB livres e cabo de rede, e tem que ficar ligado.
+
+1. Descompacte o zip da ISO. O `MONITOR-NO-WINDOWS.bat` vem junto
+2. Abra o `MONITOR-NO-WINDOWS.bat`. Ele liga o Hyper-V se precisar (ai pede para
+   reiniciar e abrir de novo), mostra o que vai criar e so cria depois do seu sim
+3. Responda as tres telas na janela que abrir. O disco apagado e o **virtual**
+4. Quando os enderecos aparecerem, digite o IP no atalho. Ele confere o Grafana
+   e solta a ISO, que entao pode ser apagada
+
+A maquina liga sozinha com o Windows. Abrir o atalho de novo so mostra a tela
+dela. Ao criar, a rede do PC pode cair por alguns segundos.
+
+**Windows Home** nao tem Hyper-V: crie a maquina na mao no VirtualBox (Ubuntu
+64 bits, 2 processadores, 8 GB, disco de 120 GB, rede em **Placa em modo
+Bridge**). Ela nao liga sozinha com o Windows.
+
 ### 2. Cadastrar os equipamentos
 
 No seu PC, abra o `EQUIPAMENTOS.bat`:

@@ -15,7 +15,7 @@ boot e puxa daqui a cada 5 minutos (`systemd/monitor-sync.timer`).
 - Repositório: `github.com/kleversonteixeira28/monitor-oracle`
 - Python 3 (só biblioteca padrão) no cadastro de equipamentos e nos avisos
 - Testes: `.github/workflows/iso.yml` sobe a stack, cadastra equipamentos
-  simulados e instala a ISO numa VM. No servidor, `scripts/raio-x.sh`.
+  simulados, instala a ISO numa VM e a liga num Hyper-V. No servidor, `scripts/raio-x.sh`.
 
 ## Regras de Ouro (Hard Constraints)
 - Otimize sempre para **NÃO quebrar o comportamento existente**, não para velocidade.
@@ -46,4 +46,5 @@ scripts/senhas.sh            # mostra as senhas geradas
 docker compose ps            # o que está rodando
 docker compose logs -f <servico>
 ```
-No Windows há os atalhos `CONECTAR.bat` (SSH) e `ENVIAR.bat` (commit + push).
+No Windows há os atalhos `CONECTAR.bat` (SSH), `ENVIAR.bat` (commit + push),
+`EQUIPAMENTOS.bat` (planilha) e `MONITOR-NO-WINDOWS.bat` (instala a ISO no Hyper-V).

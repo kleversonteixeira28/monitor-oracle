@@ -1,6 +1,6 @@
 # Gera a ISO e testa numa maquina virtual. O resultado fica em
 # Actions -> esta execucao -> Artifacts:
-#   monitor-empresa-iso   a ISO para gravar no pen drive
+#   monitor-empresa-iso   a ISO para gravar no pen drive, e o atalho do Windows
 #   provas-*              fotos das telas e registros do teste
 name: ISO do monitor
 
@@ -83,5 +83,27 @@ jobs:
           path: |
             monitor-empresa.iso
             monitor-empresa.iso.sha256
+            MONITOR-NO-WINDOWS.bat
           compression-level: 0
+          retention-days: 7
+
+  windows:
+    name: Maquina virtual no Windows
+    needs: iso
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: monitor-empresa-iso
+          path: entrega
+      - name: Criar a maquina virtual e ligar a ISO
+        shell: powershell
+        run: .\iso\testar-windows.ps1 -Entrega entrega -Provas provas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: provas-windows
+          path: provas
           retention-days: 7
