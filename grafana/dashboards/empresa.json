@@ -108,7 +108,25 @@
           "item": {
             "filter": "ICMP ping"
           },
-          "functions": [],
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ],
+                "defaultParams": []
+              },
+              "params": [
+                "$__zbx_host_name: $__zbx_item_name"
+              ],
+              "text": "setAlias($__zbx_host_name: $__zbx_item_name)"
+            }
+          ],
           "options": {
             "showDisabledItems": false,
             "skipEmptyValues": false,
@@ -139,7 +157,25 @@
           "item": {
             "filter": "Zabbix agent availability"
           },
-          "functions": [],
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ],
+                "defaultParams": []
+              },
+              "params": [
+                "$__zbx_host_name: $__zbx_item_name"
+              ],
+              "text": "setAlias($__zbx_host_name: $__zbx_item_name)"
+            }
+          ],
           "options": {
             "showDisabledItems": false,
             "skipEmptyValues": false,
@@ -286,7 +322,25 @@
           "item": {
             "filter": "ICMP response time"
           },
-          "functions": [],
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ],
+                "defaultParams": []
+              },
+              "params": [
+                "$__zbx_host_name: $__zbx_item_name"
+              ],
+              "text": "setAlias($__zbx_host_name: $__zbx_item_name)"
+            }
+          ],
           "options": {
             "showDisabledItems": false,
             "skipEmptyValues": false,
@@ -378,7 +432,25 @@
           "item": {
             "filter": "/Space: Used, in %/"
           },
-          "functions": [],
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ],
+                "defaultParams": []
+              },
+              "params": [
+                "$__zbx_host_name: $__zbx_item_name"
+              ],
+              "text": "setAlias($__zbx_host_name: $__zbx_item_name)"
+            }
+          ],
           "options": {
             "showDisabledItems": false,
             "skipEmptyValues": false,
@@ -459,7 +531,25 @@
           "item": {
             "filter": "CPU utilization"
           },
-          "functions": [],
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ],
+                "defaultParams": []
+              },
+              "params": [
+                "$__zbx_host_name: $__zbx_item_name"
+              ],
+              "text": "setAlias($__zbx_host_name: $__zbx_item_name)"
+            }
+          ],
           "options": {
             "showDisabledItems": false,
             "skipEmptyValues": false,
@@ -540,7 +630,25 @@
           "item": {
             "filter": "Memory utilization"
           },
-          "functions": [],
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ],
+                "defaultParams": []
+              },
+              "params": [
+                "$__zbx_host_name: $__zbx_item_name"
+              ],
+              "text": "setAlias($__zbx_host_name: $__zbx_item_name)"
+            }
+          ],
           "options": {
             "showDisabledItems": false,
             "skipEmptyValues": false,
@@ -632,7 +740,25 @@
           "item": {
             "filter": "/: restante$/"
           },
-          "functions": [],
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ],
+                "defaultParams": []
+              },
+              "params": [
+                "$__zbx_host_name: $__zbx_item_name"
+              ],
+              "text": "setAlias($__zbx_host_name: $__zbx_item_name)"
+            }
+          ],
           "options": {
             "showDisabledItems": false,
             "skipEmptyValues": false,
@@ -711,7 +837,25 @@
           "item": {
             "filter": "/Bits received/"
           },
-          "functions": [],
+          "functions": [
+            {
+              "def": {
+                "name": "setAlias",
+                "category": "Alias",
+                "params": [
+                  {
+                    "name": "alias",
+                    "type": "string"
+                  }
+                ],
+                "defaultParams": []
+              },
+              "params": [
+                "$__zbx_host_name: $__zbx_item_name"
+              ],
+              "text": "setAlias($__zbx_host_name: $__zbx_item_name)"
+            }
+          ],
           "options": {
             "showDisabledItems": false,
             "skipEmptyValues": false,

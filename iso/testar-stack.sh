@@ -60,9 +60,12 @@ cat > "$OBRA/snmp/public.snmprec" <<'SNMP'
 1.3.6.1.2.1.43.11.1.1.9.1.3|2|5
 SNMP
 SIMULADOR="$(command -v snmpsim-command-responder)"
+# O simulador larga o root e vira "nobody": precisa entrar na pasta.
+mkdir -p "$OBRA/cache" && chmod 755 "$OBRA" && chmod 777 "$OBRA/cache"
+# No IP certo, e nao em 0.0.0.0: senao a resposta sai com o IP da rede do Docker
+# e o Zabbix descarta.
 "$SIMULADOR" --process-user=nobody --process-group=nogroup --data-dir="$OBRA/snmp" \
-  --cache-dir="$OBRA/cache" --agent-udpv4-endpoint=0.0.0.0:161 > "$PROVAS/snmpsim.log" 2>&1 &
-chmod -R a+rX "$OBRA"
+  --cache-dir="$OBRA/cache" --agent-udpv4-endpoint="$IP:161" > "$PROVAS/snmpsim.log" 2>&1 &
 apt-get install -y -qq snmp >/dev/null
 esperar 60 "impressora simulada responde" snmpget -v2c -c public -t1 -r0 "$IP" .1.3.6.1.2.1.1.5.0
 # Monitor e monitorado sao a mesma maquina so neste teste, entao o agente ve o
@@ -97,7 +100,7 @@ python3 scripts/cadastrar.py "$OBRA/todos.csv"
 
 log "Avisos por e-mail"
 cat > "$OBRA/correio.py" <<'PY'
-import socketserver, sys
+import email, email.policy, socketserver, sys
 class Carta(socketserver.StreamRequestHandler):
     def handle(self):
         diz = lambda t: self.wfile.write(t.encode() + b"\r\n")
@@ -106,9 +109,14 @@ class Carta(socketserver.StreamRequestHandler):
             comando = linha[:4].upper()
             if comando == b"DATA":
                 diz("354 ok")
-                with open(sys.argv[1], "ab") as caixa:
-                    while (linha := self.rfile.readline()) not in (b".\r\n", b""):
-                        caixa.write(linha)
+                carta = b""
+                while (linha := self.rfile.readline()) not in (b".\r\n", b""):
+                    carta += linha
+                # O Zabbix manda assunto e texto codificados: grava ja legivel.
+                carta = email.message_from_bytes(carta, policy=email.policy.default)
+                texto = carta.get_body(("plain",)).get_content()
+                with open(sys.argv[1], "a", encoding="utf-8") as caixa:
+                    caixa.write(f"ASSUNTO: {carta['subject']}\n{texto}\n---\n")
                 diz("250 ok")
             elif comando == b"QUIT":
                 diz("221 tchau"); return
@@ -141,26 +149,17 @@ sys.exit(not certo)
 PY
 valor() { python3 "$OBRA/valor.py" "$@"; }
 IMPRESSORA="Impressora do 2o andar"
-# A descoberta de suprimentos roda de hora em hora; aqui nao da para esperar.
-python3 - "$IMPRESSORA" <<'PY'
-import sys
-sys.path.insert(0, "scripts")
-from zabbix_api import Zabbix
-z = Zabbix()
-regra = z.chamar("discoveryrule.get", {"output": ["itemid"], "host": sys.argv[1]})
-itens = z.chamar("item.get", {"output": ["itemid"], "host": sys.argv[1], "filter": {"type": 20}})
-z.chamar("task.create", [{"type": 6, "request": {"itemid": i["itemid"]}} for i in regra + itens])
-PY
-esperar 300 "modelo da impressora... paginas = 12345" valor "$IMPRESSORA" impressora.paginas 12345
-esperar 1200 "toner = 5%" valor "$IMPRESSORA" "impressora.suprimento[1]" 5
+# Sem forcar nada: o cadastrar.py promete os primeiros dados em 5 minutos.
+esperar 300 "paginas impressas = 12345" valor "$IMPRESSORA" impressora.paginas 12345
+esperar 300 "toner = 5%" valor "$IMPRESSORA" "impressora.suprimento[1]" 5
 esperar 60 "cilindro = 75%" valor "$IMPRESSORA" "impressora.suprimento[2]" 75
 if valor "$IMPRESSORA" "impressora.suprimento[3]" "*"; then falhou "o recipiente de residuo nao podia entrar"; fi
 esperar 300 "agente Linux respondendo" valor "Servidor Linux" "zabbix[host,agent,available]" 1
 esperar 300 "camera desligada = fora" valor "Camera desligada" icmpping 0
 
 log "Conferindo os avisos"
-esperar 420 "aviso da camera fora do ar" grep -aq "PROBLEMA: .*" "$CAIXA"
-esperar 300 "aviso do toner" grep -aq "Suprimento acabando" "$CAIXA"
+esperar 420 "aviso da camera fora do ar" grep -aq "PROBLEMA: .*mera desligada" "$CAIXA"
+esperar 300 "aviso do toner" grep -aq "Suprimento acabando: Toner preto" "$CAIXA"
 
 log "Procurar na rede"
 cp "$OBRA/boa.csv" "$OBRA/procurar.csv"
