@@ -29,7 +29,7 @@ class Cadastro:
             self.importar_modelo("modelo-impressora.yaml")
         self.modelos = self.buscar_modelos()
         self.grupos = {
-            g["name"]: g["groupid"] for g in zabbix.chamar("hostgroup.get", {"output": ["name"]})
+            g["name"]: g["groupid"] for g in zabbix.chamar("hostgroup.get", {"output": ["groupid", "name"]})
         }
         self.existentes = zabbix.chamar("host.get", {
             "output": ["hostid", "host", "name"],
@@ -60,7 +60,9 @@ class Cadastro:
         nomes = sorted({nome for tipo in TIPOS.values() for nome in tipo.modelos})
         achados = {
             m["name"]: m["templateid"]
-            for m in self.zabbix.chamar("template.get", {"output": ["name"], "filter": {"name": nomes}})
+            for m in self.zabbix.chamar(
+                "template.get", {"output": ["templateid", "name"], "filter": {"name": nomes}}
+            )
         }
         usados = {nome for e in self.equipamentos for nome in TIPOS[e["tipo"]].modelos}
         faltam = sorted(usados - set(achados))
@@ -203,7 +205,7 @@ class Cadastro:
 
     def tirar_portas(self, hostid, manter):
         itens = self.zabbix.chamar("item.get", {
-            "output": ["key_"], "hostids": hostid, "inherited": False,
+            "output": ["itemid", "key_"], "hostids": hostid, "inherited": False,
             "search": {"key_": CHAVE_PORTA}, "startSearch": True,
         })
         velhos = [i["itemid"] for i in itens if i["key_"] != manter]
