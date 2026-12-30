@@ -11,30 +11,35 @@ mkdir -p "$PROVAS" "$OBRA"
 
 log() { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 falhou() { printf '\n\033[1;31mFALHOU: %s\033[0m\n' "$*"; exit 1; }
-VM=(qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 6144 -display none -vga std)
+MAQUINA=(qemu-system-x86_64 -enable-kvm -cpu host -display none -vga std)
+VM=("${MAQUINA[@]}" -smp 4 -m 6144)
 
 foto() { # tomada do monitor do qemu, arquivo
-  printf 'screendump %s\n' "$OBRA/tela.ppm" | socat - "UNIX-CONNECT:$1" >/dev/null
+  printf 'screendump %s\n' "$OBRA/$2.ppm" | socat - "UNIX-CONNECT:$1" >/dev/null
   sleep 2
-  convert "$OBRA/tela.ppm" "$PROVAS/$2"
+  convert "$OBRA/$2.ppm" "$PROVAS/$2"
 }
 
 # --------------------------------------------- 1. a ISO liga e mostra as telas
 # Sem nenhuma resposta extra: e o que voce vai ver no PC de verdade.
-for firmware in bios uefi; do
-  log "Ligando a ISO em modo $firmware"
-  EXTRA=()
-  if [ "$firmware" = uefi ]; then EXTRA=(-bios /usr/share/ovmf/OVMF.fd); fi
-  qemu-img create -q -f qcow2 "$OBRA/vazio.qcow2" 40G
-  "${VM[@]}" "${EXTRA[@]}" -cdrom "$ISO" -drive "file=$OBRA/vazio.qcow2,if=virtio" \
-    -nic user,model=virtio -monitor "unix:$OBRA/mon,server,nowait" &
-  PID=$!
-  sleep 12;  foto "$OBRA/mon" "menu-$firmware.png"
-  printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$OBRA/mon" >/dev/null
-  sleep 150; foto "$OBRA/mon" "primeira-tela-$firmware.png"
-  kill "$PID"; wait "$PID" 2>/dev/null || true
-  rm -f "$OBRA/vazio.qcow2"
-done
+mostrar_telas() { # bios|uefi
+  local extra=() mon="$OBRA/mon-$1" disco="$OBRA/vazio-$1.qcow2" pid
+  if [ "$1" = uefi ]; then extra=(-bios /usr/share/ovmf/OVMF.fd); fi
+  qemu-img create -q -f qcow2 "$disco" 40G
+  "${MAQUINA[@]}" -smp 2 -m 4096 "${extra[@]}" -cdrom "$ISO" -drive "file=$disco,if=virtio" \
+    -nic user,model=virtio -monitor "unix:$mon,server,nowait" &
+  pid=$!
+  sleep 12;  foto "$mon" "menu-$1.png"
+  printf 'sendkey ret\n' | socat - "UNIX-CONNECT:$mon" >/dev/null
+  sleep 150; foto "$mon" "primeira-tela-$1.png"
+  kill "$pid"; wait "$pid" 2>/dev/null || true
+  rm -f "$disco"
+}
+log "Ligando a ISO em BIOS e em UEFI"
+mostrar_telas bios & BIOS=$!
+mostrar_telas uefi & UEFI=$!
+wait "$BIOS" || falhou "a ISO nao ligou em BIOS"
+wait "$UEFI" || falhou "a ISO nao ligou em UEFI"
 
 # -------------------------------------------------- 2. instalacao sem perguntas
 log "Preparando as respostas das telas"
