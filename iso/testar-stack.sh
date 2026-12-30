@@ -148,6 +148,7 @@ print("   ainda nao: trafego", [i["name"] for i in itens])
 sys.exit(1)
 PY
 esperar 300 "trafego de rede do servidor" python3 "$OBRA/trafego.py"
+esperar 300 "disco do servidor" valor "Servidor Linux" "vfs.fs.dependent.size[/,pused]" "*"
 
 log "Conferindo os avisos"
 esperar 420 "aviso da camera fora do ar" grep -aq "PROBLEMA: .*mera desligada" "$CAIXA"
