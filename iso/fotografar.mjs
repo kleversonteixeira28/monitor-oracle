@@ -6,7 +6,7 @@ const { IP, GRAFANA_ADMIN_USER, GRAFANA_ADMIN_SENHA, PROVAS } = process.env
 const navegador = await puppeteer.launch({
   executablePath: '/usr/bin/google-chrome',
   args: ['--no-sandbox'],
-  defaultViewport: { width: 1600, height: 1250 },
+  defaultViewport: { width: 1600, height: 1800 },
 })
 const pagina = await navegador.newPage()
 const basico = Buffer.from(`${GRAFANA_ADMIN_USER}:${GRAFANA_ADMIN_SENHA}`).toString('base64')

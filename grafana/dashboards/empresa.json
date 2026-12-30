@@ -17,8 +17,8 @@
       "type": "stat",
       "title": "Quem esta no ar",
       "gridPos": {
-        "h": 9,
-        "w": 12,
+        "h": 8,
+        "w": 24,
         "x": 0,
         "y": 0
       },
@@ -77,6 +77,10 @@
         "graphMode": "none",
         "textMode": "value_and_name",
         "justifyMode": "center",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 16
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -190,9 +194,9 @@
       "title": "Problemas agora",
       "gridPos": {
         "h": 9,
-        "w": 12,
-        "x": 12,
-        "y": 0
+        "w": 24,
+        "x": 0,
+        "y": 8
       },
       "datasource": {
         "type": "alexanderzobnin-zabbix-datasource",
@@ -260,7 +264,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 9
+        "y": 17
       },
       "datasource": {
         "type": "alexanderzobnin-zabbix-datasource",
@@ -357,7 +361,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 9
+        "y": 17
       },
       "datasource": {
         "type": "alexanderzobnin-zabbix-datasource",
@@ -396,11 +400,29 @@
             "regex": "(.*): Space: Used, in %",
             "renamePattern": "$1"
           }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "(.*)/hostfs/?(.*)",
+            "renamePattern": "$1/$2"
+          }
+        },
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "(.*): FS \\[(.*)\\]",
+            "renamePattern": "$1: $2"
+          }
         }
       ],
       "options": {
         "orientation": "horizontal",
         "displayMode": "basic",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 20
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -430,7 +452,7 @@
             "filter": ""
           },
           "item": {
-            "filter": "/Space: Used, in %/"
+            "filter": "/FS .([^/].*|/|/[^e].*|/e[^t].*).: Space: Used, in %/"
           },
           "functions": [
             {
@@ -467,7 +489,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 17
+        "y": 25
       },
       "datasource": {
         "type": "alexanderzobnin-zabbix-datasource",
@@ -566,7 +588,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 17
+        "y": 25
       },
       "datasource": {
         "type": "alexanderzobnin-zabbix-datasource",
@@ -665,7 +687,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 25
+        "y": 33
       },
       "datasource": {
         "type": "alexanderzobnin-zabbix-datasource",
@@ -709,6 +731,10 @@
       "options": {
         "orientation": "horizontal",
         "displayMode": "basic",
+        "text": {
+          "titleSize": 14,
+          "valueSize": 20
+        },
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -775,7 +801,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 25
+        "y": 33
       },
       "datasource": {
         "type": "alexanderzobnin-zabbix-datasource",

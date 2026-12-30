@@ -131,6 +131,23 @@ esperar 60 "cilindro = 75%" valor "$IMPRESSORA" "impressora.suprimento[2]" 75
 if valor "$IMPRESSORA" "impressora.suprimento[3]" "*"; then falhou "o recipiente de residuo nao podia entrar"; fi
 esperar 300 "agente Linux respondendo" valor "Servidor Linux" "zabbix[host,agent,available]" 1
 esperar 300 "camera desligada = fora" valor "Camera desligada" icmpping 0
+# Trafego so existe depois de duas leituras, de 3 em 3 minutos: aqui elas sao
+# pedidas na hora.
+cat > "$OBRA/trafego.py" <<'PY'
+import sys
+sys.path.insert(0, "scripts")
+from zabbix_api import Zabbix
+z = Zabbix()
+itens = z.chamar("item.get", {"output": ["itemid", "name", "lastclock"], "host": "Servidor Linux",
+                              "search": {"name": "Bits received"}})
+if any(i["lastclock"] != "0" for i in itens):
+    sys.exit(0)
+if itens:
+    z.chamar("task.create", [{"type": 6, "request": {"itemid": i["itemid"]}} for i in itens])
+print("   ainda nao: trafego", [i["name"] for i in itens])
+sys.exit(1)
+PY
+esperar 300 "trafego de rede do servidor" python3 "$OBRA/trafego.py"
 
 log "Conferindo os avisos"
 esperar 420 "aviso da camera fora do ar" grep -aq "PROBLEMA: .*mera desligada" "$CAIXA"
@@ -138,7 +155,9 @@ esperar 300 "aviso do toner" grep -aq "Suprimento acabando: Toner preto" "$CAIXA
 
 log "Procurar na rede"
 cp "$OBRA/boa.csv" "$OBRA/procurar.csv"
-REDE="$(docker network inspect monitor -f '{{(index .IPAM.Config 0).Subnet}}')"
+# So o pedaco onde os containers estao: a rede inteira tem 65 mil enderecos, e o
+# procurar.py recusa (de proposito).
+REDE="$(docker network inspect monitor -f '{{(index .IPAM.Config 0).Gateway}}')/24"
 python3 scripts/procurar.py "$REDE" --planilha "$OBRA/procurar.csv"
 python3 - "$OBRA/procurar.csv" <<'PY'
 import sys
