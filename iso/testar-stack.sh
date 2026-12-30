@@ -38,34 +38,9 @@ esperar 180 "Grafana responde pelo IP da rede" curl -fsS -o /dev/null "http://$I
 curl -fsS -o /dev/null "http://$IP:8080/" || falhou "Zabbix nao respondeu pelo IP da rede"
 
 log "Impressora simulada (SNMP) e agente Linux"
-pip install --quiet --break-system-packages snmpsim-lextudio
-mkdir -p "$OBRA/snmp"
-cat > "$OBRA/snmp/public.snmprec" <<'SNMP'
-1.3.6.1.2.1.1.1.0|4|HP ETHERNET MULTI-ENVIRONMENT, JETDIRECT, LaserJet de teste
-1.3.6.1.2.1.1.5.0|4|IMPRESSORA-TESTE
-1.3.6.1.2.1.25.3.2.1.3.1|4|HP LaserJet de teste
-1.3.6.1.2.1.25.3.5.1.1.1|2|3
-1.3.6.1.2.1.43.10.2.1.4.1.1|65|12345
-1.3.6.1.2.1.43.11.1.1.4.1.1|2|3
-1.3.6.1.2.1.43.11.1.1.4.1.2|2|3
-1.3.6.1.2.1.43.11.1.1.4.1.3|2|4
-1.3.6.1.2.1.43.11.1.1.6.1.1|4|Toner preto
-1.3.6.1.2.1.43.11.1.1.6.1.2|4|Cilindro
-1.3.6.1.2.1.43.11.1.1.6.1.3|4|Recipiente de residuo
-1.3.6.1.2.1.43.11.1.1.8.1.1|2|2000
-1.3.6.1.2.1.43.11.1.1.8.1.2|2|12000
-1.3.6.1.2.1.43.11.1.1.8.1.3|2|100
-1.3.6.1.2.1.43.11.1.1.9.1.1|2|100
-1.3.6.1.2.1.43.11.1.1.9.1.2|2|9000
-1.3.6.1.2.1.43.11.1.1.9.1.3|2|5
-SNMP
-SIMULADOR="$(command -v snmpsim-command-responder)"
-# O simulador larga o root e vira "nobody": precisa entrar na pasta.
-mkdir -p "$OBRA/cache" && chmod 755 "$OBRA" && chmod 777 "$OBRA/cache"
 # No IP certo, e nao em 0.0.0.0: senao a resposta sai com o IP da rede do Docker
 # e o Zabbix descarta.
-"$SIMULADOR" --process-user=nobody --process-group=nogroup --data-dir="$OBRA/snmp" \
-  --cache-dir="$OBRA/cache" --agent-udpv4-endpoint="$IP:161" > "$PROVAS/snmpsim.log" 2>&1 &
+python3 iso/impressora-falsa.py "$IP" > "$PROVAS/impressora.log" 2>&1 &
 apt-get install -y -qq snmp >/dev/null
 esperar 60 "impressora simulada responde" snmpget -v2c -c public -t1 -r0 "$IP" .1.3.6.1.2.1.1.5.0
 # Monitor e monitorado sao a mesma maquina so neste teste, entao o agente ve o
