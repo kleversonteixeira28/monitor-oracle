@@ -7,7 +7,20 @@ MONITOR="${1:-}"
 [ "$(id -u)" = "0" ] || { echo "rode com sudo"; exit 1; }
 [ -n "$MONITOR" ] || { echo "uso: sudo bash $0 IP-DO-MONITOR"; exit 1; }
 
+. /etc/os-release
+case "$ID" in
+  ubuntu|debian) ;;
+  *) echo "este instalador e para Ubuntu e Debian; aqui e $PRETTY_NAME"; exit 1 ;;
+esac
+
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
+# Do repositorio da propria Zabbix: o Ubuntu 24.04 deixou de trazer o agente.
+PACOTE="$(mktemp -d)/zabbix-release.deb"
+apt-get update -qq
+apt-get install -y -qq curl ca-certificates >/dev/null
+curl -fsSL -o "$PACOTE" \
+  "https://repo.zabbix.com/zabbix/7.0/$ID/pool/main/z/zabbix-release/zabbix-release_latest_7.0+$ID${VERSION_ID}_all.deb"
+dpkg -i "$PACOTE" >/dev/null
 apt-get update -qq
 apt-get install -y -qq zabbix-agent >/dev/null
 
