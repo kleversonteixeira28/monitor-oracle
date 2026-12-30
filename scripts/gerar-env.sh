@@ -37,6 +37,8 @@ if [ "${MODO_LOCAL:-0}" = "1" ]; then
 elif [ "${MODO:-}" = "tailscale" ]; then
   # Escrita pelo instalar-tailscale.sh; nao da para adivinhar o nome do tailnet.
   URL="${TAILSCALE_URL:-http://localhost:3000}"
+elif [ "${MODO:-}" = "rede" ]; then
+  URL="http://$(bash "$RAIZ/scripts/ip-local.sh"):3000"
 elif [ -n "${DOMINIO:-}" ]; then
   URL="https://grafana.${DOMINIO}"
 else

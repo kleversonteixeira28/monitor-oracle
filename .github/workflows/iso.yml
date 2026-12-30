@@ -1,0 +1,85 @@
+# Gera a ISO e testa numa maquina virtual. O resultado fica em
+# Actions -> esta execucao -> Artifacts:
+#   monitor-empresa-iso   a ISO para gravar no pen drive
+#   provas-*              fotos das telas e registros do teste
+name: ISO do monitor
+
+on:
+  push:
+    branches: [iso-empresa]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stack:
+    name: Cadastro, coleta e avisos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir os scripts
+        run: |
+          shellcheck -S error instalar.sh scripts/*.sh iso/*.sh agentes/*.sh
+          python3 -m py_compile scripts/*.py
+      - name: Testar
+        run: sudo PROVAS="$PWD/provas" bash iso/testar-stack.sh
+      - name: Fotografar os paineis
+        if: always()
+        run: |
+          npm install --silent --no-save puppeteer-core@24
+          sudo cat .env | grep -E '^GRAFANA_ADMIN_(USER|SENHA)=' > /tmp/grafana.env
+          set -a; . /tmp/grafana.env; set +a
+          sudo chown -R "$USER" provas
+          IP="$(bash scripts/ip-local.sh)" PROVAS="$PWD/provas" node iso/fotografar.mjs
+      - name: Registros dos containers
+        if: failure()
+        run: |
+          sudo docker ps -a
+          for c in zabbix-server zabbix-web grafana caddy; do echo "=== $c"; sudo docker logs --tail 60 "$c" 2>&1; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: provas-stack
+          path: provas
+          retention-days: 7
+
+  iso:
+    name: Gerar e instalar a ISO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Programas
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xorriso qemu-system-x86 ovmf cloud-image-utils socat imagemagick >/dev/null
+          sudo chmod 666 /dev/kvm
+          df -h / /mnt
+      - name: Gerar a ISO
+        run: |
+          bash iso/gerar-iso.sh
+          rm -rf obra-iso
+      - name: Instalar numa maquina virtual
+        run: PROVAS="$PWD/provas" bash iso/testar-iso.sh monitor-empresa.iso
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: provas-iso
+          path: provas
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monitor-empresa-iso
+          path: |
+            monitor-empresa.iso
+            monitor-empresa.iso.sha256
+          compression-level: 0
+          retention-days: 7

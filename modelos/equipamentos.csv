@@ -1,0 +1,6 @@
+﻿nome;ip;tipo;grupo;comunidade;porta;alertar;observacao
+Servidor de arquivos;192.0.2.10;servidor-windows;;;;;exemplo: instale o agente (pasta agentes)
+Switch do rack;192.0.2.2;switch;;public;;;exemplo: ative o SNMP no equipamento
+Impressora do financeiro;192.0.2.50;impressora;;;;;exemplo: avisa quando o toner estiver acabando
+DVR da portaria;192.0.2.80;dvr;;;37777;;exemplo: testa o ping e a porta
+PC da recepcao;192.0.2.120;pc-windows;;;;nao;exemplo: linhas 192.0.2.x nunca sao cadastradas

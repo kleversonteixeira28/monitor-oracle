@@ -1,0 +1,34 @@
+# Respostas do instalador do Ubuntu. O gerar-iso.sh poe este arquivo na raiz da
+# ISO, que e onde o instalador procura sozinho.
+#
+# So tres telas param para voce:
+#   network   - para por IP fixo (ou deixar automatico)
+#   storage   - para escolher o disco. TUDO que estiver nele e apagado
+#   identity  - para criar o seu usuario e senha
+# Por isso nao existe senha nenhuma aqui: a ISO pode ser baixada por qualquer um.
+autoinstall:
+  version: 1
+  interactive-sections:
+    - network
+    - storage
+    - identity
+  locale: pt_BR.UTF-8
+  keyboard:
+    layout: br
+  timezone: America/Sao_Paulo
+  refresh-installer:
+    update: false
+  source:
+    # A versao completa: a "minimized" tira ferramentas que os scripts usam.
+    id: ubuntu-server
+  ssh:
+    install-server: true
+    allow-pw: true
+  updates: security
+  late-commands:
+    # Daqui em diante quem trabalha e o primeiro boot (iso/primeiro-boot.sh).
+    - mkdir -p /target/opt
+    - tar -xzf /cdrom/monitor/repositorio.tar.gz -C /target/opt
+    - install -m 644 /target/opt/monitor/iso/monitor-primeiro-boot.service /target/etc/systemd/system/
+    - curtin in-target --target=/target -- systemctl enable monitor-primeiro-boot.service
+  shutdown: reboot

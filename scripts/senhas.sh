@@ -10,6 +10,9 @@ if [ "${MODO:-}" = "tailscale" ] && [ -n "${TAILSCALE_HOST:-}" ]; then
 elif [ "${MODO_LOCAL:-0}" = "1" ]; then
   G="http://localhost:3000"; Z="http://localhost:8080"
   K="http://localhost:3001"; P="http://localhost:9000"
+elif [ "${MODO:-}" = "rede" ]; then
+  IP="$(bash "$RAIZ/scripts/ip-local.sh")"
+  G="http://$IP:3000"; Z="http://$IP:8080"; K="http://$IP:3001"; P="http://$IP:9000"
 elif [ -n "${DOMINIO:-}" ]; then
   G="https://grafana.$DOMINIO"; Z="https://zabbix.$DOMINIO"
   K="https://status.$DOMINIO"; P="https://docker.$DOMINIO"

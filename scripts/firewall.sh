@@ -10,6 +10,8 @@
 # a rede de todos os containers - e o modo dominio mexe no firewall justamente
 # quando tudo ja esta no ar.
 set -euo pipefail
+# O ufw traduz a propria saida ("Estado: ativo"). Os testes daqui leem ingles.
+export LC_ALL=C.UTF-8
 
 RAIZ="${RAIZ:-/opt/monitor}"
 ESTADO="/var/lib/monitor"
@@ -18,17 +20,22 @@ mkdir -p "$ESTADO"
 set -a; . "$RAIZ/.env"; set +a
 
 # Universo de portas que este script controla. O que nao esta aqui ele nao toca.
-TODAS="22/tcp 80/tcp 443/tcp 443/udp 3000/tcp 8080/tcp 3001/tcp 9000/tcp"
+PAINEIS="22/tcp 80/tcp 443/tcp 443/udp 3000/tcp 8080/tcp 3001/tcp 9000/tcp"
+TODAS="$PAINEIS 10051/tcp"
 
 if [ "${MODO:-oracle}" = "tunel" ] || [ "${MODO:-oracle}" = "tailscale" ]; then
   # O tunel faz conexao de SAIDA. Nao existe porta de entrada para abrir, e
   # abrir alguma so criaria superficie de ataque a toa. Fica so o SSH, para
   # voce administrar a maquina pela rede local.
   QUERO="22/tcp"
+elif [ "${MODO:-oracle}" = "rede" ]; then
+  # Dentro da empresa: os paineis e a porta por onde os agentes entregam dados.
+  # Sem 443, porque nao ha certificado neste modo.
+  QUERO="22/tcp 80/tcp 3000/tcp 8080/tcp 3001/tcp 9000/tcp 10051/tcp"
 elif [ -n "${DOMINIO:-}" ]; then
   QUERO="22/tcp 80/tcp 443/tcp 443/udp"
 else
-  QUERO="$TODAS"
+  QUERO="$PAINEIS"
 fi
 
 IMPRESSAO="$(echo "$QUERO" | tr ' ' '\n' | sort | tr '\n' ' ')"
@@ -38,7 +45,7 @@ if [ -f "$ESTADO/firewall" ] && [ "$(cat "$ESTADO/firewall")" = "$IMPRESSAO" ] \
   exit 0
 fi
 
-if [ ! -f "$ESTADO/firewall" ] && [ "${MODO:-oracle}" != "tunel" ] && [ "${MODO:-oracle}" != "tailscale" ]; then
+if [ ! -f "$ESTADO/firewall" ] && [ "${MODO:-oracle}" = "oracle" ]; then
   # ---- primeira vez numa maquina da Oracle: tira as regras dela do caminho --
   # Ordem importa: politica ACCEPT ANTES do flush, senao o flush derruba o SSH.
   iptables -P INPUT ACCEPT
@@ -57,7 +64,7 @@ if [ ! -f "$ESTADO/firewall" ] && [ "${MODO:-oracle}" != "tunel" ] && [ "${MODO:
   for p in $QUERO; do ufw allow "$p" >/dev/null; done
   ufw --force enable >/dev/null
 else
-  # ---- depois (ou sempre, no MODO=tunel): so converge, sem reset e sem
+  # ---- depois (ou sempre, fora da Oracle): so converge, sem reset e sem
   # ---- tocar nas cadeias do Docker -----------------------------------------
   ufw default deny incoming >/dev/null
   ufw default allow outgoing >/dev/null
@@ -73,4 +80,6 @@ fi
 
 echo "$IMPRESSAO" > "$ESTADO/firewall"
 echo "    liberado: $IMPRESSAO"
-echo "    LEMBRE: a Security List da VCN na Oracle e um segundo firewall."
+if [ "${MODO:-oracle}" = "oracle" ]; then
+  echo "    LEMBRE: a Security List da VCN na Oracle e um segundo firewall."
+fi

@@ -1,0 +1,19 @@
+[Unit]
+Description=Instala o monitor da empresa no primeiro boot
+After=network-online.target
+Wants=network-online.target
+# O instalar.sh cria este arquivo quando termina: dai em diante nao roda mais.
+ConditionPathExists=!/var/lib/monitor/instalado
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/env bash /opt/monitor/iso/primeiro-boot.sh
+StandardOutput=append:/var/log/monitor-instalacao.log
+StandardError=inherit
+TimeoutStartSec=infinity
+# Cabo de rede solto ou internet fora: tenta de novo ate conseguir.
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

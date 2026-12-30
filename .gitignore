@@ -5,5 +5,10 @@ backups/
 # Gerado pelo instalador a partir de caddy/Caddyfile.dominio ou .ip
 caddy/Caddyfile
 servidor.txt
+# Lista de equipamentos da empresa (IPs e senha de leitura SNMP).
+empresa/
+# ISO gerada.
+*.iso
 robo/robo-config.json
 robo/robo.log
+__pycache__/

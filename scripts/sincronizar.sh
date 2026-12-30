@@ -33,29 +33,9 @@ fi
 bash "$RAIZ/scripts/gerar-env.sh"
 set -a; . "$RAIZ/.env"; set +a
 
-# Escolhe o Caddyfile e as portas conforme o MODO.
-case "${MODO:-oracle}" in
-  tunel|tailscale)
-    # Nos dois casos o Caddy so roteia, em HTTP, escutando apenas no 127.0.0.1.
-    # Quem publica para fora e o cloudflared ou o 'tailscale serve', na mesma
-    # maquina. Usar o Caddyfile.dominio aqui seria erro: ele tentaria tirar
-    # certificado e falharia para sempre, porque nao ha porta 80 vinda de fora.
-    if [ "$MODO" = "tunel" ] && [ -z "${DOMINIO:-}" ]; then
-      echo "MODO=tunel exige DOMINIO no .env"; exit 1
-    fi
-    MODELO="caddy/Caddyfile.ip"
-    ARQS="-f docker-compose.yml -f compose/tunel.yml"
-    ;;
-  *)
-    if [ -n "${DOMINIO:-}" ]; then
-      MODELO="caddy/Caddyfile.dominio"
-      ARQS="-f docker-compose.yml"
-    else
-      MODELO="caddy/Caddyfile.ip"
-      ARQS="-f docker-compose.yml -f compose/portas-ip.yml"
-    fi
-    ;;
-esac
+# Define MODELO e ARQS conforme o MODO.
+. "$RAIZ/scripts/arquivos-compose.sh"
+
 if ! cmp -s "$MODELO" caddy/Caddyfile 2>/dev/null; then
   cp "$MODELO" caddy/Caddyfile
   echo "==> Caddyfile trocado para $(basename "$MODELO")"
@@ -71,5 +51,7 @@ fi
 docker compose $ARQS up -d --remove-orphans
 
 bash "$RAIZ/scripts/configurar-zabbix.sh" || echo "aviso: Zabbix ainda nao respondeu; tento de novo no proximo ciclo"
+
+if [ "$(id -u)" = "0" ] && [ "${MODO:-oracle}" = "rede" ]; then bash "$RAIZ/scripts/tela-console.sh"; fi
 
 echo "==> Sincronizado em $(date '+%d/%m %H:%M')"

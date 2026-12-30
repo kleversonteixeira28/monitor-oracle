@@ -1,0 +1,26 @@
+# Usado no MODO=rede (maquina dentro da empresa, aberta para a rede local).
+#
+# O "!override" troca a lista de portas do docker-compose.yml em vez de somar:
+# sem ele a 10051 apareceria duas vezes (127.0.0.1 e 0.0.0.0) e o container
+# nao subiria.
+#
+# HTTP puro, sem certificado: serve para rede interna. NUNCA redirecione estas
+# portas no roteador para a internet - para ver de fora, use o Tailscale.
+services:
+  caddy:
+    ports: !override
+      - "80:80"       # leva para o Grafana
+      - "3000:3000"   # Grafana
+      - "8080:8080"   # Zabbix
+      - "3001:3001"   # Uptime Kuma
+      - "9000:9000"   # Portainer
+
+  zabbix-server:
+    ports: !override
+      # Agentes em modo ativo entregam os dados por aqui.
+      - "10051:10051"
+
+  grafana:
+    environment:
+      # Abrir o endereco ja cai no painel dos equipamentos.
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/empresa.json

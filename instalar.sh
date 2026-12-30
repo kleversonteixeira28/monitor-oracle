@@ -14,7 +14,10 @@ erro() { printf '\n\033[1;31mERRO: %s\033[0m\n' "$*" >&2; exit 1; }
 
 esperar_apt() {
   local i=0
-  while pgrep -x apt-get >/dev/null || pgrep -x apt >/dev/null || pgrep -x unattended-upgr >/dev/null; do
+  # O "unattended-upgrade-shutdown" fica ligado o tempo todo, so esperando a
+  # maquina desligar. Procurar pelo nome curto do processo acha ele tambem, e a
+  # instalacao esperava 15 minutos por algo que nunca termina.
+  while pgrep -x apt-get >/dev/null || pgrep -x apt >/dev/null || pgrep -f 'bin/unattended-upgrade( |$)' >/dev/null; do
     i=$((i + 1)); [ "$i" -gt 90 ] && break
     echo "    aguardando outro apt terminar ($i)"; sleep 10
   done
@@ -40,7 +43,7 @@ $nrconf{kernelhints} = 0;
 NR
 apt-get update -qq
 apt-get install -y -qq git curl ca-certificates jq ufw fail2ban unattended-upgrades \
-  chrony htop ncdu tzdata tmux >/dev/null
+  chrony htop ncdu tzdata tmux snmp >/dev/null
 
 # ------------------------------------------------------------------ 2. hora
 log "Fuso horario America/Sao_Paulo"
@@ -85,8 +88,16 @@ if ! command -v docker >/dev/null 2>&1; then
   NEEDRESTART_MODE=a DEBIAN_FRONTEND=noninteractive sh -c "$(curl -fsSL https://get.docker.com)"
 fi
 mkdir -p /etc/docker
-cat > /etc/docker/daemon.json <<'JSON'
+# Dentro de uma empresa, as redes que o Docker inventa (172.17 a 172.31) podem
+# ser as mesmas de um setor ou filial - e ai o servidor nunca alcanca aqueles
+# equipamentos. No MODO=rede ele fica restrito a uma faixa pequena e incomum.
+FAIXAS=""
+if grep -q '^MODO=rede' "$RAIZ/.env"; then
+  FAIXAS='"default-address-pools": [{ "base": "10.213.0.0/16", "size": 24 }],'
+fi
+cat > /etc/docker/daemon.json <<JSON
 {
+  $FAIXAS
   "log-driver": "json-file",
   "log-opts": { "max-size": "10m", "max-file": "3" },
   "live-restore": true
@@ -139,12 +150,16 @@ AU
 # --------------------------------------------------------------- 9. systemd
 log "Instalando os temporizadores (sincronizacao e backup)"
 install -m 644 "$RAIZ/systemd/"*.service "$RAIZ/systemd/"*.timer /etc/systemd/system/
+ln -sf "$RAIZ/scripts/monitor.sh" /usr/local/bin/monitor
 systemctl daemon-reload
-systemctl enable --now monitor-sync.timer monitor-backup.timer >/dev/null
 
 # --------------------------------------------------------------- 10. subir
 log "Subindo a stack (a primeira vez baixa ~1,5 GB, leva alguns minutos)"
 bash "$RAIZ/scripts/sincronizar.sh" --forcar
+
+# So agora: com a maquina ligada ha mais de 3 min o timer dispara na hora, pega a
+# trava da sincronizacao e a linha de cima terminaria sem ter subido nada.
+systemctl enable --now monitor-sync.timer monitor-backup.timer >/dev/null
 
 touch "$ESTADO/instalado"
 log "Pronto"

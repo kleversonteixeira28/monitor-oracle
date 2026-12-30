@@ -30,9 +30,11 @@ echo
 echo "-- Firewall (ufw)"
 ufw status 2>/dev/null | sed 's/^/   /' || echo "   sem permissao (use sudo)"
 echo
-echo "   Lembrete: a Security List da VCN na Oracle e um SEGUNDO firewall."
-echo "   Porta liberada aqui e fechada la = nao responde."
-echo
+if [ "${MODO:-oracle}" = "oracle" ]; then
+  echo "   Lembrete: a Security List da VCN na Oracle e um SEGUNDO firewall."
+  echo "   Porta liberada aqui e fechada la = nao responde."
+  echo
+fi
 
 echo "-- Sincronizacao com o GitHub"
 echo "   commit atual: $(git -C "$RAIZ" log --oneline -1 2>/dev/null)"

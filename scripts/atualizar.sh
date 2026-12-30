@@ -6,8 +6,7 @@ set -euo pipefail
 RAIZ="${RAIZ:-/opt/monitor}"
 cd "$RAIZ"
 set -a; . "$RAIZ/.env"; set +a
-ARQS="-f docker-compose.yml"
-[ -z "${DOMINIO:-}" ] && ARQS="$ARQS -f compose/portas-ip.yml"
+. "$RAIZ/scripts/arquivos-compose.sh"
 
 bash "$RAIZ/scripts/backup.sh"
 docker compose $ARQS pull

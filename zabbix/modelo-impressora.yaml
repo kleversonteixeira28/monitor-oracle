@@ -1,0 +1,129 @@
+# O Zabbix nao traz modelo de impressora. Este usa a Printer-MIB (RFC 3805),
+# que HP, Brother, Epson, Kyocera, Ricoh, Lexmark e Samsung seguem.
+#
+# Limite conhecido: algumas impressoras (Brother e jato de tinta, em geral) nao
+# informam a capacidade do toner. Para elas aparecem modelo, estado e paginas,
+# mas nao a porcentagem.
+#
+# O ping vem do modelo oficial "ICMP Ping", ligado junto pelo cadastrar.py.
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: 33829cc255f94ccb965f615a94199f59
+      name: Templates/Impressoras
+  templates:
+    - uuid: 9ce33450674748a9ad5ac6b42efe6b0a
+      template: 'Impressora de rede por SNMP'
+      name: 'Impressora de rede por SNMP'
+      description: 'Toner e outros suprimentos, paginas impressas e estado, pela Printer-MIB.'
+      groups:
+        - name: Templates/Impressoras
+      items:
+        - uuid: d63d478b546f41839525bc72522dd418
+          name: 'Modelo da impressora'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.25.3.2.1.3.1]'
+          key: impressora.modelo
+          delay: 1h
+          value_type: CHAR
+          trends: '0'
+          tags:
+            - tag: component
+              value: impressora
+        - uuid: 3b50c0a77c4046bfaf4552134066266d
+          name: 'Paginas impressas'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.43.10.2.1.4.1.1]'
+          key: impressora.paginas
+          delay: 15m
+          description: 'Contador total desde que a impressora saiu da fabrica.'
+          tags:
+            - tag: component
+              value: impressora
+        - uuid: 3a8c52a698824d2696378cde5ecaf902
+          name: 'Estado da impressora'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.25.3.5.1.1.1]'
+          key: impressora.estado
+          delay: 5m
+          valuemap:
+            name: 'Estado da impressora'
+          tags:
+            - tag: component
+              value: impressora
+      discovery_rules:
+        - uuid: 93e0ff90922c47e19309254972b48bbb
+          name: 'Suprimentos (toner, tinta, cilindro)'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#SUPRIMENTO},1.3.6.1.2.1.43.11.1.1.6.1,{#MAXIMO},1.3.6.1.2.1.43.11.1.1.8.1,{#CLASSE},1.3.6.1.2.1.43.11.1.1.4.1]'
+          key: impressora.suprimentos
+          delay: 1h
+          description: |
+            So entra suprimento que se gasta (classe 3). O recipiente de residuo
+            (classe 4) conta ao contrario e daria alarme falso.
+            Capacidade negativa quer dizer "nao informada": tambem fica de fora.
+          filter:
+            evaltype: AND
+            conditions:
+              - macro: '{#CLASSE}'
+                value: '^3$'
+                formulaid: A
+              - macro: '{#MAXIMO}'
+                value: '^[1-9][0-9]*$'
+                formulaid: B
+          item_prototypes:
+            - uuid: b834d06f9ac3452cb138b0682945f846
+              name: '{#SUPRIMENTO}: nivel bruto'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.2.1.43.11.1.1.9.1.{#SNMPINDEX}]'
+              key: 'impressora.suprimento.bruto[{#SNMPINDEX}]'
+              delay: 15m
+              value_type: FLOAT
+              description: 'Valor como a impressora informa. Negativo significa "nao sei" e e descartado.'
+              preprocessing:
+                - type: IN_RANGE
+                  parameters:
+                    - '0'
+                    - ''
+                  error_handler: DISCARD_VALUE
+              tags:
+                - tag: component
+                  value: suprimento
+            - uuid: 0eca9d4cbe1a4dbf8419c474d0876ad5
+              name: '{#SUPRIMENTO}: restante'
+              type: CALCULATED
+              key: 'impressora.suprimento[{#SNMPINDEX}]'
+              delay: 15m
+              value_type: FLOAT
+              units: '%'
+              params: '100*last(//impressora.suprimento.bruto[{#SNMPINDEX}])/{#MAXIMO}'
+              tags:
+                - tag: component
+                  value: suprimento
+              trigger_prototypes:
+                - uuid: 06df73866569424cbc21718a2e6b9e03
+                  expression: 'last(/Impressora de rede por SNMP/impressora.suprimento[{#SNMPINDEX}])<{$SUPRIMENTO.MIN}'
+                  name: 'Suprimento acabando: {#SUPRIMENTO}'
+                  opdata: 'Restam {ITEM.LASTVALUE1}'
+                  priority: AVERAGE
+                  tags:
+                    - tag: scope
+                      value: capacity
+      macros:
+        - macro: '{$SUPRIMENTO.MIN}'
+          value: '10'
+          description: 'Abaixo desta porcentagem, avisa que o suprimento esta acabando.'
+      valuemaps:
+        - uuid: e6beae3cfda643f8af5992d8a274d964
+          name: 'Estado da impressora'
+          mappings:
+            - value: '1'
+              newvalue: Outro
+            - value: '2'
+              newvalue: Desconhecido
+            - value: '3'
+              newvalue: Pronta
+            - value: '4'
+              newvalue: Imprimindo
+            - value: '5'
+              newvalue: Aquecendo

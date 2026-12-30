@@ -1,13 +1,14 @@
 # Monitoramento na Oracle Cloud (gratis)
 
 Zabbix, Grafana, Prometheus, Uptime Kuma e Portainer em Docker, num Ubuntu.
-A mesma stack roda em tres lugares, mudando uma linha do `.env`:
+A mesma stack roda em varios lugares, mudando uma linha do `.env`:
 
 | Onde | `MODO` | Como e acessado |
 |---|---|---|
 | Oracle Cloud Always Free | `oracle` | IP publico, HTTPS pelo Caddy |
 | Maquina sua (mini PC na loja) | `tunel` | Cloudflare Tunnel, sem abrir porta no roteador |
 | Maquina sua, so para voce | `tailscale` | rede privada Tailscale, sem dominio e sem DNS |
+| Dentro de uma empresa | `rede` | IP e porta, na rede local. E o que a ISO instala |
 | Seu PC, so para testar | — | `local/testar-local.sh`, em `localhost` |
 
 A ideia central: **o servidor nao guarda configuracao.** Ele clona este
@@ -134,6 +135,74 @@ Isso imprime os enderecos e as senhas geradas. **Copie para o seu gerenciador
 de senhas** — elas nao existem em nenhum outro lugar.
 
 ---
+
+## Dentro da empresa: a ISO que se instala sozinha
+
+Uma ISO do Ubuntu Server com este repositorio dentro. Serve para PC, mini PC ou
+VM (VMware, Hyper-V, Proxmox, VirtualBox). Maquina: 2 nucleos, 8 GB de RAM e
+120 GB de SSD dao folga; o minimo e 4 GB de RAM.
+
+### 1. Instalar
+
+1. Baixe a ISO em *Actions -> ISO do monitor -> ultima execucao -> Artifacts*
+   (`monitor-empresa-iso`) e descompacte o zip.
+2. Grave no pen drive com o Rufus ou o balenaEtcher. Na VM, use a ISO direto.
+3. Ligue a maquina pelo pen drive. O instalador para em tres telas:
+   - **rede** — ponha um IP fixo. Se deixar automatico, reserve o IP no roteador
+   - **disco** — escolha qual usar. **Tudo que estiver nele e apagado**
+   - **usuario** — crie o seu usuario e a senha
+4. Ela reinicia e termina sozinha, com internet, em 10 a 30 minutos. A tela da
+   maquina mostra os enderecos quando acaba.
+5. Entre com o seu usuario e rode `sudo monitor senhas`.
+
+### 2. Cadastrar os equipamentos
+
+No seu PC, abra o `EQUIPAMENTOS.bat`:
+
+1. **Procurar** olha a rede e completa a planilha com o que achou
+2. **Abrir a planilha** — confira os nomes e os tipos no Excel e salve
+3. **Cadastrar** manda tudo para o Zabbix
+
+Pode repetir quando quiser: quem ja existe e atualizado, nunca duplicado. Sem
+Windows, o mesmo menu existe no servidor: `sudo monitor`.
+
+| Coluna | O que por |
+|---|---|
+| nome, ip, tipo | obrigatorias |
+| grupo | setor ou local. Vazio = grupo do proprio tipo |
+| comunidade | senha de leitura SNMP. Vazio = `public` |
+| porta | em camera, DVR e ping: a porta que deve responder. Nos outros, so se o agente ou o SNMP usar porta diferente da normal |
+| alertar | `sim` ou `nao`. PC ja vem `nao`, porque e desligado no fim do dia |
+
+| Tipo | O que precisa no equipamento |
+|---|---|
+| `servidor-windows`, `pc-windows` | rodar `agentes/INSTALAR-AGENTE-WINDOWS.bat` |
+| `servidor-linux`, `pc-linux` | rodar `agentes/instalar-agente-linux.sh` |
+| `switch`, `roteador`, `access-point`, `mikrotik`, `tp-link`, `d-link`, `cisco`, `switch-hp`, `huawei`, `ubiquiti`, `fortigate` | ligar o SNMP v2c |
+| `impressora`, `nas`, `nobreak-apc`, `dell-idrac`, `hp-ilo` | ligar o SNMP v2c |
+| `camera`, `dvr`, `nobreak`, `relogio-de-ponto`, `ping` | nada |
+| `ignorar` | aparelho que a busca achou e nao interessa |
+
+A planilha fica em `empresa/`, que **nao vai para o GitHub**: este repositorio e
+publico, e ela tem os IPs e a senha SNMP da empresa.
+
+### 3. Ligar os avisos
+
+`sudo monitor alertas telegram` ou `sudo monitor alertas email`. Os dois mandam
+um teste antes de gravar. Avisa quando cai, quando o disco enche, quando o toner
+chega a 10% — e de novo quando volta ao normal.
+
+### Limites honestos
+
+- Os paineis sao **HTTP, sem cadeado**. Servem para a rede interna; nunca abra
+  estas portas no roteador. Para ver de fora, instale o Tailscale.
+- Porta de switch que cai **nao** avisa, senao todo fim de expediente seria uma
+  enxurrada. Para vigiar uma porta, crie no equipamento a macro
+  `{$IFCONTROL:"nome-da-porta"}` com valor 1.
+- O servidor segue o ramo de onde a ISO foi gerada. ISO para usar de verdade sai
+  do `main`; a do `iso-empresa` e de teste.
+- Quem tem acesso a este repositorio no GitHub consegue mudar o que roda no
+  servidor da empresa. Proteja a conta com verificacao em duas etapas.
 
 ## Depois: por um dominio na frente
 
@@ -440,6 +509,11 @@ instalar.sh         primeiro boot: pacotes, swap, firewall, docker, timers
 docker-compose.yml  a stack (ninguem publica porta para fora, so o Caddy)
 compose/            portas extras usadas so no modo sem dominio
 caddy/              dois modelos de Caddyfile; o instalador escolhe um
+EQUIPAMENTOS.bat    menu no Windows: procurar, planilha, cadastrar
+modelos/            planilha de exemplo
+agentes/            instaladores do agente (Windows e Linux)
+zabbix/             modelo de impressora, que o Zabbix nao traz
+iso/                gera e testa a ISO (quem roda e o GitHub Actions)
 scripts/            sincronizar, gerar-env, firewall, zabbix, raio-x, backup
 systemd/            timers de sincronizacao (5 min) e backup (03:20)
 grafana/            datasources, plugin do Zabbix e o painel inicial

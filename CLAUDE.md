@@ -1,9 +1,10 @@
 # Monitoramento (GitOps) — diretrizes para o Claude Code
 
 Stack de monitoramento (Zabbix, Grafana, Prometheus, Uptime Kuma, Portainer) em
-Docker, num Ubuntu. A mesma stack roda em três lugares mudando uma linha do
+Docker, num Ubuntu. A mesma stack roda em vários lugares mudando uma linha do
 `.env`: Oracle Cloud (`MODO=oracle`), máquina própria por Cloudflare Tunnel
-(`MODO=tunel`) ou local, só para testar.
+(`MODO=tunel`) ou Tailscale (`MODO=tailscale`), dentro de uma empresa
+(`MODO=rede`, é o que a ISO instala) ou local, só para testar.
 
 **O servidor não guarda configuração.** Ele clona este repositório no primeiro
 boot e puxa daqui a cada 5 minutos (`systemd/monitor-sync.timer`).
@@ -12,8 +13,9 @@ boot e puxa daqui a cada 5 minutos (`systemd/monitor-sync.timer`).
 - Bash + `docker compose` + systemd (unit + timer)
 - Caddy na frente (HTTPS automático) · `cloud-init.yaml` cria a máquina do zero
 - Repositório: `github.com/kleversonteixeira28/monitor-oracle`
-- Testes: não há suíte. A verificação é `scripts/raio-x.sh` e
-  `local/testar-local.sh`.
+- Python 3 (só biblioteca padrão) no cadastro de equipamentos e nos avisos
+- Testes: `.github/workflows/iso.yml` sobe a stack, cadastra equipamentos
+  simulados e instala a ISO numa VM. No servidor, `scripts/raio-x.sh`.
 
 ## Regras de Ouro (Hard Constraints)
 - Otimize sempre para **NÃO quebrar o comportamento existente**, não para velocidade.
@@ -27,7 +29,9 @@ boot e puxa daqui a cada 5 minutos (`systemd/monitor-sync.timer`).
 - Configuração fica em arquivo versionado; segredo fica no `.env`, que **nunca**
   vai para o GitHub (junto com `dados/`, `backups/`, `caddy/Caddyfile`,
   `servidor.txt`, `robo/robo-config.json`). Confira o `.gitignore` antes de mexer nele.
-- Mudança tem que funcionar nos três `MODO`. Não escreva IP nem domínio fixo no
+- **O repositório é público.** Planilha de equipamentos, IP de empresa e senha SNMP
+  ficam em `empresa/` (PC) ou `dados/` (servidor), nunca em arquivo versionado.
+- Mudança tem que funcionar em todos os `MODO` (`scripts/arquivos-compose.sh`). Não escreva IP nem domínio fixo no
   meio do compose: isso é gerado (`scripts/gerar-env.sh`, `caddy/Caddyfile.*`).
 - O histórico do Zabbix mora em volume, não no git. Antes de qualquer coisa que
   recrie container com volume, `scripts/backup.sh`.
