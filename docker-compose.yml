@@ -160,7 +160,9 @@ services:
 
   # ----------------------------------------------------------------- grafana
   grafana:
-    image: grafana/grafana-oss:11
+    # O Docker Hub so publica a serie (12.4), nunca so o "12". E o repositorio
+    # grafana-oss parou em 06/2026: a versao livre agora sai neste.
+    image: grafana/grafana:12.4
     container_name: grafana
     restart: unless-stopped
     <<: *log
